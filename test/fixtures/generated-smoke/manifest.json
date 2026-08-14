@@ -1,0 +1,79 @@
+[
+  {
+    "file": "groupA_creative-a_sample-5s__AS_9-16.mp4",
+    "group": "A",
+    "tag": "bucket",
+    "expected": "match-group",
+    "description": "Canonical 9:16 bucket"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__AS_1-1.mp4",
+    "group": "A",
+    "tag": "blur-pad",
+    "expected": "match-group",
+    "description": "Canonical 1:1_pad bucket"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__AS_4-5.mp4",
+    "group": "A",
+    "tag": "bucket",
+    "expected": "match-group",
+    "description": "Canonical 4:5 bucket"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__AS_16-9.mp4",
+    "group": "A",
+    "tag": "bucket",
+    "expected": "match-group",
+    "description": "Canonical 16:9 bucket"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__AS_1-1_blurpad.mp4",
+    "group": "A",
+    "tag": "blur-pad-realistic",
+    "expected": "match-group",
+    "description": "1:1 with blurred background (Cadence-style export)"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__TRIM_9-16.mp4",
+    "group": "A",
+    "tag": "trim",
+    "expected": "match-group",
+    "description": "Shorter cut of same creative (trim tolerance)"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__BRIGHT_9-16.mp4",
+    "group": "A",
+    "tag": "brightness",
+    "expected": "match-group",
+    "description": "Brightness shift (+15%)"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__DARK_4-5.mp4",
+    "group": "A",
+    "tag": "brightness",
+    "expected": "match-group",
+    "description": "Brightness shift (-15%)"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__OVERLAY_16-9.mp4",
+    "group": "A",
+    "tag": "overlay",
+    "expected": "match-group",
+    "description": "Text overlay (lower-third style)"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__LOWRES_9-16.mp4",
+    "group": "A",
+    "tag": "low-res",
+    "expected": "match-group",
+    "description": "Upscaled from low resolution"
+  },
+  {
+    "file": "groupA_creative-a_sample-5s__OTHER_ultrawide.mp4",
+    "group": "A",
+    "tag": "other-bucket",
+    "expected": "shelf-other",
+    "description": "Ultrawide 7:3 → Other bucket (no matching)"
+  }
+]

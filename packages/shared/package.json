@@ -1,0 +1,59 @@
+{
+  "name": "@framekin/shared",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./db": {
+      "types": "./dist/db/index.d.ts",
+      "default": "./src/db/index.ts"
+    },
+    "./db/client": {
+      "types": "./dist/db/client/client.d.ts",
+      "default": "./src/db/client/client.ts"
+    },
+    "./r2": {
+      "types": "./dist/r2/index.d.ts",
+      "default": "./src/r2/index.ts"
+    },
+    "./logging": {
+      "types": "./dist/logging/index.d.ts",
+      "default": "./src/logging/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "git clean -xdf .cache .turbo dist node_modules src/db/generated",
+    "dev": "tsc",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "test": "vitest run",
+    "generate": "prisma generate",
+    "push": "pnpm with-env prisma db push",
+    "studio": "pnpm with-env prisma studio",
+    "with-env": "dotenv -e ../../.env -e ../../.env.local --"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1101.0",
+    "@aws-sdk/lib-storage": "^3.1101.0",
+    "@aws-sdk/s3-request-presigner": "^3.1101.0",
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "@smithy/node-http-handler": "^4.4.10",
+    "dotenv": "^17.4.2",
+    "pg": "^8.22.0",
+    "pino": "catalog:"
+  },
+  "devDependencies": {
+    "@framekin/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.20.3",
+    "dotenv-cli": "^11.0.0",
+    "prisma": "^7.9.1",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

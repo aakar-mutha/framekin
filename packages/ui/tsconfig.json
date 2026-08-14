@@ -1,0 +1,10 @@
+{
+  "extends": "@framekin/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "dom", "dom.iterable"],
+    "jsx": "preserve",
+    "rootDir": "."
+  },
+  "include": ["src"],
+  "exclude": ["dist", ".cache", "node_modules"]
+}

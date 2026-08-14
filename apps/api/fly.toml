@@ -1,0 +1,56 @@
+# fly.toml — framekin-api (HTTP api + analyze/match worker process groups)
+#
+# Deploy from repo root:
+#   flyctl deploy --config apps/api/fly.toml --dockerfile apps/api/Dockerfile --remote-only
+#   flyctl scale count api=1 worker=2 -a framekin-api
+#   flyctl secrets set -a framekin-api FLY_API_TOKEN="$(fly tokens create deploy -a framekin-api)"
+#
+# API machines serve HTTP (autostart on request). Worker machines run the
+# analyze/match loop only. The API starts stopped workers via the Machines API
+# when work is queued; idle workers stop themselves after 10 minutes.
+
+app = 'framekin-api'
+primary_region = 'iad'
+
+[build]
+dockerfile = 'Dockerfile'
+
+[processes]
+api = 'pnpm exec tsx src/index.ts'
+worker = 'pnpm exec tsx src/worker.ts'
+
+[http_service]
+internal_port = 8080
+force_https = true
+auto_stop_machines = 'stop'
+auto_start_machines = true
+min_machines_running = 0
+processes = ['api']
+
+[http_service.http_options]
+idle_timeout = 600
+
+[http_service.concurrency]
+type = 'requests'
+soft_limit = 25
+hard_limit = 50
+
+[[vm]]
+processes = ['api']
+memory = '1gb'
+cpu_kind = 'shared'
+cpus = 1
+
+[[vm]]
+processes = ['worker']
+memory = '2gb'
+cpu_kind = 'shared'
+cpus = 2
+
+[env]
+NODE_ENV = 'production'
+FLY_WORKER_POOL_SIZE = '2'
+FLY_WORKER_PROCESS_GROUP = 'worker'
+
+[deploy]
+strategy = 'rolling'

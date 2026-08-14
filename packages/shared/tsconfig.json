@@ -1,0 +1,9 @@
+{
+  "extends": "@framekin/tsconfig/compiled-package.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src"],
+  "exclude": ["dist", ".cache", "node_modules", "test"]
+}

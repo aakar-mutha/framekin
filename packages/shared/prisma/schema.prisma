@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AnalysisRun {
+  id             String    @id
+  status         String
+  /** `analyze` (upload batch) or `rematch` (full library recompute). */
+  kind           String    @default("analyze")
+  dense          Boolean   @default(false)
+  startedAt      DateTime? @map("started_at")
+  completedAt    DateTime? @map("completed_at")
+  error          String?
+  ownerToken     String?   @map("owner_token")
+  attemptCount   Int       @default(0) @map("attempt_count")
+  leaseExpiresAt DateTime? @map("lease_expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  videos         Video[]
+
+  @@index([status, leaseExpiresAt], map: "analysis_runs_lease_idx")
+  @@index([status, ownerToken], map: "analysis_runs_queue_idx")
+  @@map("analysis_runs")
+}
+
+model Video {
+  id                 String           @id
+  uploadRunId        String?          @map("upload_run_id")
+  filename           String
+  contentHash        String           @unique @map("content_hash")
+  blobPathname       String           @map("blob_pathname")
+  blobUrl            String?          @map("blob_url")
+  width              Int?
+  height             Int?
+  rotation           Int?
+  sarNum             Int?             @map("sar_num")
+  sarDen             Int?             @map("sar_den")
+  displayAspectRatio Decimal?         @map("display_aspect_ratio") @db.Decimal
+  aspectRatio        String?          @map("aspect_ratio")
+  ratioBucket        String?          @map("ratio_bucket")
+  durationMs         Int?             @map("duration_ms")
+  status             String
+  fingerprint        Json?
+  fingerprintVersion String?          @map("fingerprint_version")
+  analysisVersion    String?          @map("analysis_version")
+  analyzedAt         DateTime?        @map("analyzed_at")
+  error              String?
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  uploadRun    AnalysisRun?     @relation(fields: [uploadRunId], references: [id])
+  metadata     VideoMetadata[]
+  frames       VideoFrame[]
+  matchBands   MatchBand[]
+  matchesAsA   VideoMatch[]     @relation("VideoMatchA")
+  matchesAsB   VideoMatch[]     @relation("VideoMatchB")
+
+  @@index([status], map: "videos_status_idx")
+  @@index([ratioBucket], map: "videos_ratio_bucket_idx")
+  @@index([uploadRunId], map: "videos_upload_run_idx")
+  @@map("videos")
+}
+
+model VideoFrame {
+  id           String   @id
+  videoId      String   @map("video_id")
+  sampleIndex  Int      @map("sample_index")
+  tMs          Int      @map("t_ms")
+  blobPathname String   @map("blob_pathname")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, sampleIndex])
+  @@index([videoId], map: "video_frames_video_idx")
+  @@map("video_frames")
+}
+
+model MatchBand {
+  id          String @id
+  bandKey     String @map("band_key")
+  videoId     String @map("video_id")
+  sampleIndex Int    @map("sample_index")
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([bandKey, videoId, sampleIndex])
+  @@index([bandKey], map: "match_bands_key_idx")
+  @@index([videoId], map: "match_bands_video_idx")
+  @@map("match_bands")
+}
+
+model VideoMatch {
+  videoAId           String   @map("video_a_id")
+  videoBId           String   @map("video_b_id")
+  fingerprintVersion String   @map("fingerprint_version")
+  visualScore        Decimal  @map("visual_score") @db.Decimal
+  confidence         Decimal  @db.Decimal
+  matched            Boolean
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  videoA Video @relation("VideoMatchA", fields: [videoAId], references: [id], onDelete: Cascade)
+  videoB Video @relation("VideoMatchB", fields: [videoBId], references: [id], onDelete: Cascade)
+
+  @@id([videoAId, videoBId, fingerprintVersion])
+  @@index([videoAId], map: "video_matches_a_idx")
+  @@index([videoBId], map: "video_matches_b_idx")
+  @@map("video_matches")
+}
+
+model VideoMetadata {
+  id        String   @id
+  videoId   String   @map("video_id")
+  key       String
+  value     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, key])
+  @@index([videoId], map: "videos_metadata_video_idx")
+  @@index([key], map: "videos_metadata_key_idx")
+  @@map("videos_metadata")
+}

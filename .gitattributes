@@ -1,0 +1,4 @@
+# Normalize text files to LF in the repo (avoids oxfmt failures on Windows CRLF checkouts).
+* text=auto eol=lf
+
+*.{cmd,bat,ps1} text eol=crlf

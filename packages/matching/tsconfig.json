@@ -1,0 +1,15 @@
+{
+  "extends": "@framekin/tsconfig/compiled-package.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "noUncheckedIndexedAccess": false,
+    "paths": {
+      "@framekin/matching": ["./src/index.ts"],
+      "@framekin/matching/pipeline": ["./src/run/index.ts"],
+      "@framekin/matching/ingest": ["./src/ingest/index.ts"],
+      "@framekin/matching/upload/paths": ["./src/ingest/paths.ts"]
+    }
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", ".cache", "test", "src/**/*.manual.ts"]
+}

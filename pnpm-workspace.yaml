@@ -1,0 +1,43 @@
+packages:
+  - apps/*
+  - packages/*
+  - tooling/*
+
+catalog:
+  "@tailwindcss/postcss": ^4.3.3
+  "@tailwindcss/vite": ^4.3.3
+  "@tanstack/react-form": ^1.33.3
+  "@tanstack/react-query": ^5.101.4
+  "@types/node": ^24.9.1
+  "@vitejs/plugin-react": ^6.0.5
+  tailwindcss: ^4.3.3
+  typescript: ^7.0.0
+  vitest: ^4.1.10
+  zod: ^4.4.3
+  vite: ^8.2.0
+  pino: ^10.3.1
+
+catalogs:
+  react19:
+    "@types/react": ^19.2.18
+    "@types/react-dom": ^19.2.4
+    react: 19.2.8
+    react-dom: 19.2.8
+
+linkWorkspacePackages: true
+
+onlyBuiltDependencies:
+  - "@tailwindcss/oxide"
+  - esbuild
+  - prisma
+  - "@prisma/engines"
+  - sharp
+  - ffmpeg-static
+
+overrides:
+  "@types/minimatch": 5.1.2
+  lightningcss: 1.33.0
+  vite: ^8.2.0
+
+publicHoistPattern:
+  - "@types/node"
