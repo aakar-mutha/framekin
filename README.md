@@ -96,7 +96,7 @@ pnpm test:videos:verify
 
 Latest recorded result (`v11-strip-bands-tms`, 33 generated fixtures): **30/34 checks passed** — failures were all three `LOWRES` variants plus one long-clip `TRIM` (group C). Details: [`test/fixtures/README.md`](test/fixtures/README.md).
 
-Fly deploy notes: [`apps/api/README.md`](apps/api/README.md). CI on `main` deploys via `.github/workflows/deploy-api.yml` when repo secret `FLY_API_KEY` is set.
+Optional Fly self-host recipe: [`apps/api/README.md`](apps/api/README.md) and [`apps/api/fly.toml`](apps/api/fly.toml).
 
 ## License
 

@@ -372,17 +372,7 @@ flyctl scale count api=1 worker=2 -a framekin-api
 flyctl secrets set -a framekin-api FLY_API_TOKEN="$(fly tokens create deploy -a framekin-api)"
 ```
 
-Set Postgres and R2 secrets on the Fly app separately (`DATABASE_URL`, `R2_*`). The same secrets are available to both process groups.
-
-### GitHub Actions
-
-`.github/workflows/deploy-api.yml` deploys on push to `main` (API/package paths) and via `workflow_dispatch`. One deploy updates the `api` and `worker` process groups.
-
-| GitHub secret | Used as                      | Purpose                  |
-| ------------- | ---------------------------- | ------------------------ |
-| `FLY_API_KEY` | `FLY_API_TOKEN` for `flyctl` | CI authenticate + deploy |
-
-App runtime secrets (`DATABASE_URL`, R2, app `FLY_API_TOKEN` for worker wake/sleep) stay on Fly via `fly secrets set` — not in GitHub.
+Set Postgres and R2 secrets on the Fly app separately (`DATABASE_URL`, `R2_*`). The same secrets are available to both process groups. App runtime secrets (`DATABASE_URL`, R2, app `FLY_API_TOKEN` for worker wake/sleep) stay on Fly via `fly secrets set`.
 
 ### Fleet behavior
 
