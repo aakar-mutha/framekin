@@ -193,7 +193,7 @@ export default function Home() {
       <LibrarySection
         icon={Layers}
         title="Creative groups"
-        description="Same creative matched across aspect-ratio buckets. Click a group to inspect variants and near-misses."
+        description="Same creative grouped together, including same-ratio cuts and cross-aspect variants. Click a group to inspect members and near-misses."
         action={
           payload && payload.groups.length > 0 ? (
             <p className="text-muted-foreground text-sm">

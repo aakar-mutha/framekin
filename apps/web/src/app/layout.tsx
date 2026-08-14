@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Framekin Video Matcher",
-  description: "Cross-aspect-ratio creative matching for uploaded MP4s",
+  description: "Perceptual creative matching for uploaded MP4s",
 };
 
 export default function RootLayout(props: { children: React.ReactNode }) {

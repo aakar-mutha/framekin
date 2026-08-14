@@ -429,6 +429,7 @@ export function passesPairPrefilter(
   return passesCenterPrefilter(samplesA, samplesB);
 }
 
+/** Ready canonical-bucket videos may match, including same-bucket pairs. */
 export function isEligiblePair(
   a: RatioBucketVideo,
   b: RatioBucketVideo,
@@ -445,7 +446,7 @@ export function isEligiblePair(
   if (!CANONICAL_BUCKETS.has(b.ratioBucket)) {
     return false;
   }
-  return a.ratioBucket !== b.ratioBucket;
+  return true;
 }
 
 export function pairConfidence(input: {

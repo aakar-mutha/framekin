@@ -36,7 +36,6 @@ function buildVideosByBand(hits: BandHit[]): Map<string, Set<string>> {
 export type BandPairResolution = {
   pairs: Array<[CandidateMeta, CandidateMeta]>;
   bandKeys: number;
-  skippedIneligibleSameBucket: number;
   truncatedHotBuckets: number;
   truncatedCandidatePairs: boolean;
   seedIds: string[];
@@ -60,7 +59,6 @@ export async function resolveBandCandidatePairs(
     return {
       pairs: [],
       bandKeys: 0,
-      skippedIneligibleSameBucket: 0,
       truncatedHotBuckets: 0,
       truncatedCandidatePairs: false,
       seedIds,
@@ -78,7 +76,6 @@ export async function resolveBandCandidatePairs(
     return {
       pairs: [],
       bandKeys: 0,
-      skippedIneligibleSameBucket: 0,
       truncatedHotBuckets: 0,
       truncatedCandidatePairs: false,
       seedIds,
@@ -90,7 +87,6 @@ export async function resolveBandCandidatePairs(
 
   const pairKeys = new Set<string>();
   const pairs: Array<[CandidateMeta, CandidateMeta]> = [];
-  let skippedIneligibleSameBucket = 0;
   let truncatedHotBuckets = 0;
   let truncatedCandidatePairs = false;
 
@@ -109,14 +105,6 @@ export async function resolveBandCandidatePairs(
         { status: videoB.status, ratioBucket: videoB.ratioBucket },
       )
     ) {
-      if (
-        videoA.ratioBucket &&
-        videoB.ratioBucket &&
-        videoA.ratioBucket === videoB.ratioBucket &&
-        videoA.ratioBucket !== "Other"
-      ) {
-        skippedIneligibleSameBucket += 1;
-      }
       return;
     }
     const [leftId, rightId] = orderPairIds(idA, idB);
@@ -213,7 +201,6 @@ export async function resolveBandCandidatePairs(
   return {
     pairs,
     bandKeys: seedKeys.length,
-    skippedIneligibleSameBucket,
     truncatedHotBuckets,
     truncatedCandidatePairs,
     seedIds,

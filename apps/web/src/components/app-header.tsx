@@ -51,7 +51,7 @@ export function AppHeader({
                 Framekin
               </h1>
               <p className="text-muted-foreground text-xs">
-                Cross-ratio creative matching
+                Perceptual creative matching
               </p>
             </div>
           </div>

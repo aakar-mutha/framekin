@@ -18,7 +18,7 @@ Plan for implementing the Framekin video demo behavior: ingest MP4s, bucket them
 6. **Temp Blob then claim** — write `videos/tmp/{uuid}.mp4` first; move to `videos/{hash}.mp4` only after winning Neon insert; losers delete temp only.
 7. **Typed terminal vs infra errors** in `analyzeVideoStep` — corrupt/unsupported media → `failed`; timeouts/DB/Blob 5xx → retry.
 8. **Proportional / aligned temporal matching** — sliding-window subsequence alignment for unequal lengths; compare overlap, not absolute ms or equal duration.
-9. **Matching is strictly cross-bucket** — same creative across different `ratio_bucket` values only; never return another video in the query’s own bucket; `Other` never participates.
+9. **Matching includes same-bucket pairs** — same creative may match within a `ratio_bucket` as well as across buckets; `Other` never participates.
 10. **Match signal is visual-primary** — not filenames or metadata. Soft tags may be stored for debugging/UI but **must not** decide matches. Robust to reframing, blur-padding, overlays, and brightness changes.
 11. **Audio is optional** — reasonable additional signal when present on both sides; never required; do not assume a soundtrack exists.
 
@@ -55,8 +55,9 @@ Plan for implementing the Framekin video demo behavior: ingest MP4s, bucket them
   - **Trimmed / different-length** cuts of the same source must still match (shared footage, not equal duration).
   - **Audio** is an optional additional signal if present; do not assume it exists.
   - How the visual signal is derived is an implementation choice (we use multi-crop pHash + temporal alignment; optional audio fingerprint when both have audio).
-- **Strictly cross-bucket:** a query returns the same creative reframed into **other** buckets, never a second cut in the query’s own bucket.
-  - Matching a `9:16` yields its `1:1` / `4:5` / `16:9` siblings — **never** another `9:16`.
+- **Same-bucket allowed:** a query can return another cut in the query’s own bucket when visual gates pass (e.g. two `9:16` exports of the same creative).
+  - Matching a `9:16` may yield other `9:16` siblings as well as `1:1` / `4:5` / `16:9`.
+  - `Other` (non-conforming DAR) still never participates.
 - Filename-stem grouping is an **oracle for validation only** — never used in production matching logic.
 
 ### API contract
@@ -67,7 +68,7 @@ Plan for implementing the Framekin video demo behavior: ingest MP4s, bucket them
 | `POST`   | `/upload-token`    | Browser path: issue client upload token / allowed pathname.                                                   |
 | `POST`   | `/upload/complete` | After direct Blob upload: claim hash, Neon insert, start workflow → **202**.                                  |
 | `GET`    | `/videos`          | List uploaded videos (includes `processing` / `other` / `failed`).                                            |
-| `GET`    | `/match?video_id=` | Other uploaded videos that are the **same source** (cross-bucket), each with confidence. Visual content only. |
+| `GET`    | `/match?video_id=` | Other uploaded videos that are the **same source** (including same-bucket), each with confidence. Visual content only. |
 | `DELETE` | `/videos/<id>`     | Remove Neon row + Blob object (+ cascade match edges).                                                        |
 | `GET`    | `/api/health`      | Cheap readiness (no FFmpeg / Blob / DB / workflow).                                                           |
 
@@ -177,8 +178,8 @@ DELETE /videos/:id   Neon (+ cascade) + Blob
 **Dedup ≠ creative match**
 
 - `UNIQUE(content_hash)` → identical **file** dedup (only deployed mechanism in v1).
-- Multi-crop pHash + temporal gates → same **underlying visual content** across **different** aspect buckets (crop / blur-pad / overlays / brightness).
-- **Never** link two videos that share the same `ratio_bucket` (product rule).
+- Multi-crop pHash + temporal gates → same **underlying visual content** across aspect buckets (crop / blur-pad / overlays / brightness) **and** same-bucket cuts that pass visual gates.
+- **Never** link `Other` (non-conforming DAR) into creative matching.
 - Filenames and metadata are **not** match signals. Audio is **optional** and must not be assumed.
 
 **Why workflows**
@@ -400,25 +401,24 @@ Two videos match when they contain the **exact same underlying content** and dif
 | Trimmed / different length, same footage                  | Match (content overlap, not equal duration)         |
 | Brightness / mild grade changes                           | Still match                                         |
 | Unrelated clip                                            | No match                                            |
-| Two different creatives both `9:16`                       | **No match** (same-bucket forbidden — product rule) |
-| Two visually identical files both `9:16` (e.g. re-encode) | **No match** — intentional; cross-bucket only       |
+| Two different creatives both `9:16`                       | **No match** (visual gates / unrelated content)         |
+| Two visually identical files both `9:16` (e.g. re-encode) | **Match** if visual gates pass (same-bucket allowed)    |
 
-**Cross-bucket is a product rule, not a matcher limitation.** Two same-bucket uploads that look identical will not link via `/match` even if perceptually the same file. README should call this out so reviewers do not flag it as a bug.
+**Same-bucket matches are in product scope.** Two same-bucket uploads that look identical should link via `/match` when they pass visual gates. Unrelated creatives in the same bucket still must not match.
 
 **Signal source (brief):** **visual content is primary** — every sample-set variation is visual. **Not** filenames, **not** metadata, **not** duration equality. **Audio** may be used as an optional secondary signal when present on both sides; never assume a track exists. Derivation method is ours to choose.
 
-**Strictly cross-bucket:**
+**Eligible pairs (canonical buckets, including same-bucket):**
 
 ```text
 eligible pair =
   both status = ready
   AND both ratio_bucket IN ('9:16','1:1','4:5','16:9')  -- never Other
-  AND ratio_bucket_a != ratio_bucket_b                    -- never same bucket
 ```
 
-`GET /match?video_id=` for a `9:16` returns only siblings in `1:1` / `4:5` / `16:9` — never another `9:16`.
+`GET /match?video_id=` for a `9:16` returns direct matched siblings in any canonical bucket — including another `9:16`.
 
-Enforce at **candidate generation**, when **persisting** `video_matches`, and again when **serving** `/match` (defense in depth).
+Enforce at **candidate generation** (`isEligiblePair`) and when **serving** `/match` (`Other` excluded). Visual gates / SSIM are unchanged.
 
 ### `/match` semantics: direct pairwise siblings (not full group)
 
@@ -426,7 +426,7 @@ Enforce at **candidate generation**, when **persisting** `video_matches`, and ag
 
 | Semantic                                                | v1 behavior                                                                            |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Brief: “other uploaded videos that are the same source” | Direct cross-bucket siblings with persisted edge + confidence                          |
+| Brief: “other uploaded videos that are the same source” | Direct siblings with persisted edge + confidence (same-bucket allowed)         |
 | Full creative group (A→B→C transitive)                  | Optional UI/README extension via connected-components query; not required for `/match` |
 
 If the UI wants “show whole group,” run connected components over `matched` edges separately; do not change `/match` to imply transitive closure unless product asks for it.
@@ -451,10 +451,10 @@ A single global pHash on a square-normalized full frame is **too weak** for crop
 ```text
 1. Sample 24 frames across 5%–95%; persist JPEGs to R2 (`video_frames`)
 2. Per sample: multi-crop 16×16 dual hashes + entropy/edge-density tags
-3. Upsert Hamming LSH match_bands; candidates = band co-occurrence ∩ cross-bucket
+3. Upsert Hamming LSH match_bands; candidates = band co-occurrence ∩ eligible (ready, non-Other)
 4. Center/strip prefilter → temporal align → hash hard gates → SSIM verify on centers
 5. If gates pass: confidence = visualScore (+ optional unused audio bonus)
-6. Persist cross-bucket edges under current fingerprint_version
+6. Persist edges under current fingerprint_version
 ```
 
 ### Optional audio (secondary)
@@ -552,17 +552,17 @@ After a run’s videos are analyzed:
 
 ```text
 matchRunStep
-  -> candidate pairs: ready, non-Other, **different ratio_bucket**
+  -> candidate pairs: ready, non-Other (same-bucket allowed)
   -> multi-crop visual verify (brightness-normalized)
-  -> upsert video_matches with ordered (minId, maxId) only if buckets still differ
+  -> upsert video_matches with ordered (minId, maxId)
      confidence = visualScore
 ```
 
 Upserts are keyed on `(video_a_id, video_b_id, fingerprint_version)`. Retries may recompute already-persisted edges; that is fine at this scale because multi-crop pHash is **deterministic** (same inputs → same `visual_score`). Always enforce `a < b` in application code before upsert so the CHECK constraint never surprises you.
 
-`GET /match?video_id=` is a cheap indexed read of **direct** `matched` edges for that id, then **filter response** so every returned row has `ratio_bucket != query.ratio_bucket`. Same-bucket edges must not exist; the filter is a safety net. Does not expand to transitive group members unless a separate group API/UI is added.
+`GET /match?video_id=` is a cheap indexed read of **direct** `matched` edges for that id, then **filter response** so every returned row is ready and not `Other`. Does not expand to transitive group members unless a separate group API/UI is added.
 
-Filename stems: **tests/oracle only** (assert Cadence cross-bucket links; assert no same-bucket hits; assert unrelated ads do not link; assert match path ignores metadata/filenames).
+Filename stems: **tests/oracle only** (assert Cadence links including same-bucket; assert unrelated ads do not link; assert match path ignores metadata/filenames).
 
 ---
 
@@ -742,15 +742,15 @@ Runtime Cache is **not** required for v1 product correctness.
 10. UI: upload, poll processing, buckets, matches, errors.
 11. Python Sandbox adapter only if function/runtime limits require it (keep type-level `MediaAnalyzer` contract test either way).
 12. Bloom filter **only** if explicitly requested or everything else is done.
-13. README: visual-primary matching; multi-crop + center-weight for blur-pad; cross-bucket product rule; `/match` = direct siblings; overlap-relative gates; temp-Blob race; terminal vs infra; omit Bloom.
+13. README: visual-primary matching; multi-crop + center-weight for blur-pad; same-bucket matches allowed (`Other` excluded); `/match` = direct siblings; overlap-relative gates; temp-Blob race; terminal vs infra; omit Bloom.
 
 ---
 
 ## 12. README talking points
 
 - **Visual-primary match:** not filenames, metadata, or duration equality; optional audio only after visual gates; robust to reframe, blur-pad, overlays, brightness; trimmed same-source clips via subsequence alignment.
-- **Cross-bucket product rule:** two same-bucket uploads never link via `/match` — even if visually identical (re-encode). Intentional, not a bug.
-- **`/match` semantics:** direct pairwise cross-bucket siblings only; transitive group (A→B→C) is optional UI via connected components, not implied by `/match`.
+- **Same-bucket matches allowed:** two same-bucket uploads that pass visual gates link via `/match` (e.g. two `9:16` cuts). `Other` never participates.
+- **`/match` semantics:** direct pairwise siblings only; transitive group (A→B→C) is optional UI via connected components, not implied by `/match`.
 - **Blur-pad (`1:1`):** center region hashes dominate; down-weight full-frame / edge regions when pairing with tall sources.
 - **Multi-crop fingerprints:** candidates + region/center verify; overlap-relative coverage (≥60% of aligned window).
 - **Upload race:** temp `videos/tmp/{uuid}` → Neon claim → move to `videos/{hash}`; losers delete temp only.
@@ -775,7 +775,7 @@ One-liner:
 | Match: distinct samples in overlap | ≥2–3                                                                     |
 | Blur-pad pairing                   | centerCrop / center region weighted; down-weight edges when `1:1` ↔ tall |
 | `/match` semantics                 | Direct pairwise siblings; not transitive group closure                   |
-| Match scope                        | Cross-bucket only; never same-bucket; never `Other`                      |
+| Match scope                        | Canonical buckets including same-bucket; never `Other`               |
 | Edge id ordering                   | always `min(id), max(id)` before upsert                                  |
 | Analyze errors                     | `TerminalMediaError` vs `InfraError`                                     |
 | Upload Blob path                   | `videos/tmp/{uuid}` → `videos/{hash}.mp4` after claim                    |

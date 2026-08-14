@@ -691,13 +691,13 @@ describe("isEligiblePair", () => {
     ).toBe(true);
   });
 
-  it("rejects same-bucket pairs", () => {
+  it("allows same-bucket ready pairs", () => {
     expect(
       isEligiblePair(
         { status: "ready", ratioBucket: "9:16" },
         { status: "ready", ratioBucket: "9:16" },
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("rejects Other bucket", () => {

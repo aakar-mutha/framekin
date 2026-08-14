@@ -64,6 +64,27 @@ describe("buildCreativeGroups", () => {
     expect(multi[0].members.find((m) => m.id === "a")?.confidence).toBe(0.93);
   });
 
+  it("merges matched same-bucket videos into one group", () => {
+    const videos = [video("a", "9:16"), video("b", "9:16")];
+    const edges: MatchEdge[] = [
+      {
+        videoAId: "a",
+        videoBId: "b",
+        visualScore: 0.94,
+        confidence: 0.94,
+        matched: true,
+      },
+    ];
+    const groups = buildCreativeGroups(videos, edges);
+    const multi = groups.filter((g) => g.members.length > 1);
+    expect(multi).toHaveLength(1);
+    expect(
+      multi[0].members.map((m) => m.id).sort((a, b) => a.localeCompare(b)),
+    ).toEqual(["a", "b"]);
+    expect(multi[0].buckets).toEqual(["9:16"]);
+    expect(multi[0].groupConfidence).toBeCloseTo(0.94);
+  });
+
   it("attaches near-misses as potentiallySimilar", () => {
     const videos = [video("a", "16:9"), video("b", "4:5"), video("c", "9:16")];
     const edges: MatchEdge[] = [

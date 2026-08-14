@@ -304,7 +304,7 @@ When called with `{ full: true }`:
 **File:** `packages/matching/src/candidates/band-pairs.ts`
 
 - Hamming LSH band co-occurrence join
-- Cross-bucket filter (only `{9:16, 1:1, 4:5, 16:9}` pairs)
+- Eligible pairs: ready videos in `{9:16, 1:1, 4:5, 16:9}` — same-bucket allowed; `Other` excluded
 - Caps: 64 videos/band, 5000 candidate pairs
 
 ### Leader collapse (default)

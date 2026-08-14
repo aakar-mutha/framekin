@@ -140,7 +140,6 @@ async function computeAndPersistMatchesLocked(
   ]);
 
   stats.bandKeys = resolved.bandKeys;
-  stats.skippedIneligibleSameBucket = resolved.skippedIneligibleSameBucket;
   stats.truncatedHotBuckets = resolved.truncatedHotBuckets;
   stats.truncatedCandidatePairs = resolved.truncatedCandidatePairs;
 
@@ -170,11 +169,10 @@ async function computeAndPersistMatchesLocked(
     leaders: stats.leaders,
     truncatedHotBuckets: stats.truncatedHotBuckets,
     truncatedCandidatePairs: stats.truncatedCandidatePairs,
-    skippedSameBucket: stats.skippedIneligibleSameBucket,
     dense,
     note:
       stats.candidatePairs === 0
-        ? "Need ready videos in ≥2 different ratio buckets that share LSH bands"
+        ? "Need ready canonical-bucket videos that share LSH bands"
         : undefined,
   });
 

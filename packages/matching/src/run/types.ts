@@ -28,7 +28,6 @@ export type MatchPipelineStats = {
   gateFailMinDistinct: number;
   gateFailMinVisual: number;
   rejectedSsim: number;
-  skippedIneligibleSameBucket: number;
   skippedIncompleteFrames: number;
   truncatedHotBuckets: number;
   truncatedCandidatePairs: boolean;
@@ -93,7 +92,6 @@ export function emptyMatchStats(
     gateFailMinDistinct: 0,
     gateFailMinVisual: 0,
     rejectedSsim: 0,
-    skippedIneligibleSameBucket: 0,
     skippedIncompleteFrames: 0,
     truncatedHotBuckets: 0,
     truncatedCandidatePairs: false,

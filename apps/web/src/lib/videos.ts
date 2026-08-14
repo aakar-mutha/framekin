@@ -264,7 +264,7 @@ export function groupTitle(group: CreativeGroup): string {
 
 export function groupSubtitle(group: CreativeGroup): string {
   if (group.members.length > 1) {
-    return `${group.members.length} aspect-ratio variants`;
+    return `${group.members.length} matched videos`;
   }
-  return "No cross-bucket match yet";
+  return "No matches yet";
 }

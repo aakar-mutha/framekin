@@ -118,7 +118,7 @@ Partially stresses middle-band / center-crop robustness. Dense mid-frame text ca
 
 | ID     | Suffix              | Expected                                                        |
 | ------ | ------------------- | --------------------------------------------------------------- |
-| TC-08a | `__OTHER_ultrawide` | `ratio_bucket = Other`, on **shelf**, **no** cross-bucket match |
+| TC-08a | `__OTHER_ultrawide` | `ratio_bucket = Other`, on **shelf**, **no** creative match |
 
 ---
 
@@ -173,7 +173,7 @@ Cases we care about but do not fully automate yet. Add manually or extend `SUITE
 | --------------------------------------- | ---------------------------------------- | ----------------------------------------------- |
 | Long animated end card                  | Trim late seconds, re-export             | May drag coverage — watch confidence            |
 | Heavy letterbox inside tall encode      | Manual letterbox MP4                     | Open failure mode — may pollute full-frame hash |
-| Two `9:16` of same creative             | Upload duplicate aspect exports          | **Must not match** (cross-bucket rule)          |
+| Two `9:16` of same creative             | Upload duplicate aspect exports          | **Must match** if visual gates pass         |
 | Very similar palette, different subject | UGC-style negatives from Pexels          | Must not match                                  |
 | `16:9` ↔ `9:16` strip offset            | Landscape source with subject off-center | Strip search should still match                 |
 

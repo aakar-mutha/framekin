@@ -138,7 +138,6 @@ export async function getMatchesForVideo(
       (row) =>
         row.status === "ready" &&
         row.ratio_bucket &&
-        row.ratio_bucket !== video.ratioBucket &&
         row.ratio_bucket !== "Other",
     )
     .map(({ video_id, filename, confidence }) => ({

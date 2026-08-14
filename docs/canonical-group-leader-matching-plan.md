@@ -23,7 +23,7 @@ Today ingest already avoids a full mesh via Hamming LSH (`match_bands`), but a l
 ```text
 new video V
   → band-join library hits
-  → score V against every co-banded cross-bucket video
+  → score V against every co-banded eligible video
 ```
 
 Once several variants of the same creative are already grouped (e.g. `9:16`, `1:1`, `4:5`, `16:9`), scoring `V` against _all_ of them is mostly redundant: a match to any member transitively joins the same connected component at read time.
@@ -48,8 +48,8 @@ Expected win: fewer `evaluatePair` calls (align / SSIM / R2 frame loads) as grou
 | Groups            | Ephemeral connected components over `matched` edges (`buildCreativeGroups`) — **no** `creative_groups` table |
 | Member confidence | Max matched-edge `confidence` to any other member                                                            |
 | Group confidence  | Min matched-edge `confidence` in the component                                                               |
-| Ingest candidates | Band co-occurrence, then cross-bucket filter                                                                 |
-| Pair eligibility  | Cross-bucket only among `{9:16, 1:1, 4:5, 16:9}`                                                             |
+| Ingest candidates | Band co-occurrence, then ready/non-Other eligibility (`isEligiblePair`)          |
+| Pair eligibility  | Ready canonical buckets `{9:16, 1:1, 4:5, 16:9}` including same-bucket; never `Other` |
 | Confidence        | After gates + SSIM: `confidence = visualScore` under current `fingerprint_version`                           |
 | `/match`          | Direct pairwise siblings only — not transitive                                                               |
 
@@ -77,12 +77,11 @@ For each multi-member creative group (same union-find as `buildCreativeGroups`):
 
 Singletons are their own leader (any bucket).
 
-**Cross-bucket constraint:** product matching is cross-bucket only. Keeping **both** `16:9` and `9:16` leaders when present covers the common case: a new `16:9` attaches via the `9:16` leader (and vice versa); a new `1:1` / `4:5` can attach via either source leader.
+**Leader preference (not a pair constraint):** keeping **both** `16:9` and `9:16` leaders when present covers the common case: a new `16:9` attaches via the `9:16` leader (and vice versa); a new `1:1` / `4:5` can attach via either source leader. Same-bucket pairs are eligible for scoring when they pass `isEligiblePair`.
 
 When scoring new video `V` with bucket `B`:
 
-- Eligible leaders = elected leaders whose bucket **≠ `B`**.
-- Same-bucket members are never candidates (unchanged rule).
+- Eligible leaders = elected leaders (same-bucket leaders included).
 - Derived-bucket members are **not** leaders when any source leader exists — skip them for ingest scoring.
 - If `V` is itself `16:9` / `9:16` and outscores the current leader in that bucket after joining, the next run promotes it.
 
@@ -118,7 +117,7 @@ This is the “if this new video is higher, the next run will get that” behavi
 
 ### 4. What we still score fully
 
-Always score (subject to band + cross-bucket):
+Always score (subject to band + ready/non-Other eligibility):
 
 - New seeds vs **singletons**
 - New seeds vs **eligible source leaders** (`16:9` / `9:16`, or derived fallback)
@@ -143,7 +142,7 @@ Recommendation: **A by default**, **B behind** existing `full: true` or a dedica
 | Risk                      | Why it can happen                                                            | Mitigation                                                                                                                                                                                                          |
 | ------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Miss vs non-leader        | `V` fails gates vs `16:9`/`9:16` leader but would pass vs a mid-ratio member | Prefer source leaders by design; optional dense rematch; fixture matrix must stay green                                                                                                                             |
-| No opposite extreme yet   | Group only has `16:9` so far; new upload is also `16:9`                      | Ineligible same-bucket; attaches later when a cross-bucket (or derived) member exists — same as today                                                                                                               |
+| No opposite extreme yet   | Group only has `16:9` so far; new upload is also `16:9`                      | Same-bucket scoring vs the `16:9` leader is allowed; attaches when visual gates pass                                                                                                                                |
 | Miss vs band              | `V` co-bands with non-leader only, not with leader                           | Accept in v1 (rare if variants share center DCT bands); monitor “zero candidates but same stem” in test verify; optional fallback: if zero leader hits for a band-group, score one extra random/other-bucket member |
 | Weaker transitive edge    | Group membership hangs off `V↔leader` only                                   | Same as any single edge today; UI groups remain union-find                                                                                                                                                          |
 | Stale leader during a run | Concurrent uploads                                                           | Election snapshot at start of `computeAndPersistMatches`; next run corrects                                                                                                                                         |
@@ -217,7 +216,7 @@ No schema migration required for v1.
 - Test-matrix creatives still form the same groups (transitive membership via leader edges).
 - When both extremes exist, leaders are `16:9` and/or `9:16` — not mid-ratio members.
 - A stronger new `16:9`/`9:16` becomes that seat’s leader on the next run without manual invalidation.
-- Cross-bucket rule respected: never rely on a same-bucket leader alone to attach a new variant.
+- Same-bucket matches allowed: a new variant may attach via a same-bucket leader when visual gates pass.
 - `fingerprint_version` / confidence semantics unchanged.
 
 ---

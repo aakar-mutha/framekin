@@ -124,7 +124,7 @@ Upload one or more `.mp4` files. Triggers analyze + match for new videos.
 
 #### `GET /match?video_id={id}`
 
-Match list for one video (current `FINGERPRINT_VERSION` only).
+Match list for one video (current `FINGERPRINT_VERSION` only). Includes same-bucket siblings when they pass visual gates. `Other` (non-canonical DAR) is excluded.
 
 **Response `200`:** array of match items
 
