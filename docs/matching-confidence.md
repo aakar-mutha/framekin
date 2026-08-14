@@ -14,14 +14,14 @@ This document is the canonical history of **how Framekin decides two videos are 
 
 v8 stopped dual-hash `max` fusion from inflating unrelated creatives into the ~0.65–0.72 band, but three failure modes remained open:
 
-| Problem                                   | Why it hurt                                                                     | What v9 changes                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Hash collisions on coarse 8×8 hashes      | Unrelated UGC can share a 64-bit structural layout by chance                    | **16×16** DCT + wHash (256-bit)                                                               |
-| Blurry / soft-texture frames pass entropy | Grayscale std ≥ 12 does not imply useful edges; collisions on bokeh / gradients | **Sobel edge-density** on center + per-crop `sharp`                                           |
-| Hash gates alone are not pixel-structural | pHash discards fine detail; accidental 60% Hamming agreement can still pass     | **SSIM verify** on the **same winning crop/strip** hashing used (not geometric centers alone) |
-| Re-extract on every rehash                | Version bumps re-ran ffmpeg for every ready video                               | **Persist 24 sample JPEGs** in R2 + `video_frames`                                            |
+| Problem                                   | Why it hurt                                                                     | What v9 changes                                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Hash collisions on coarse 8×8 hashes      | Unrelated UGC can share a 64-bit structural layout by chance                    | **16×16** DCT + wHash (256-bit)                                                                          |
+| Blurry / soft-texture frames pass entropy | Grayscale std ≥ 12 does not imply useful edges; collisions on bokeh / gradients | **Sobel edge-density** on center + per-crop `sharp`                                                      |
+| Hash gates alone are not pixel-structural | pHash discards fine detail; accidental 60% Hamming agreement can still pass     | **SSIM verify** on the **same winning crop/strip** hashing used (not geometric centers alone)            |
+| Re-extract on every rehash                | Version bumps re-ran ffmpeg for every ready video                               | **Persist 24 sample JPEGs** in R2 + `video_frames`                                                       |
 | O(k×N) / O(N²) candidate enumeration      | Center prefilter only cheapens scoring, not who we consider                     | **Hamming LSH `match_bands`** — only co-banded eligible pairs (canonical buckets, including same-bucket) |
-| Sparse timeline (12 samples)              | Extreme trims / long end cards leave thin informative overlap                   | **24 samples** across 5%–95%                                                                  |
+| Sparse timeline (12 samples)              | Extreme trims / long end cards leave thin informative overlap                   | **24 samples** across 5%–95%                                                                             |
 
 **What we did not change:** `MATCH_GATES` hash/coverage/`minVisualScore` thresholds (still locked). Confidence is still `visualScore` after gates — SSIM is reject-only.
 
@@ -81,10 +81,10 @@ Match edges are keyed by version; bumping does **not** re-hash by itself — see
 
 ### 2. Aspect-ratio bucketing
 
-|               |                                                                          |
-| ------------- | ------------------------------------------------------------------------ |
-| **What**      | Probe DAR → canonical buckets `9:16`, `1:1`, `4:5`, `16:9`, else `Other` |
-| **Why**       | Product: only canonical buckets (`9:16`, `1:1`, `4:5`, `16:9`) are match candidates; `Other` is excluded |
+|               |                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **What**      | Probe DAR → canonical buckets `9:16`, `1:1`, `4:5`, `16:9`, else `Other`                                                        |
+| **Why**       | Product: only canonical buckets (`9:16`, `1:1`, `4:5`, `16:9`) are match candidates; `Other` is excluded                        |
 | **Reasoning** | Non-conforming DAR is geometry classification, not a visual-match decision. Same-bucket cuts of the same creative should match. |
 
 ### 3. Temporal sampling (24 frames)
@@ -235,9 +235,9 @@ Soft tags / filenames / duration never enter confidence.
 |              |                                                                                                                                                                                                                                                                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **What**     | Split each informative center DCT hex into **32 bands × 2 hex chars (8 bits)**; store `(band_key, video_id, sample_index)` in `match_bands`                                                                                                                                                                                      |
-| **Why**      | Ingest used to enumerate O(k × N) eligible pairs; backfill O(N²). Prefilter only skipped _scoring_. Band co-occurrence makes candidate set proportional to colliding buckets, not library size.                                                                                                                              |
+| **Why**      | Ingest used to enumerate O(k × N) eligible pairs; backfill O(N²). Prefilter only skipped _scoring_. Band co-occurrence makes candidate set proportional to colliding buckets, not library size.                                                                                                                                  |
 | **Tuning**   | Cross-aspect same-creative centers often agree only ~0.63–0.75 Hamming. **32-bit (8 hex) bands never collided** on PTRL (0 shared keys → zero v9 edges). 8-bit bands recall true pairs; unrelated also co-band sometimes — prefilter + align + SSIM reject them. Empty band join means no candidates: there is no mesh fallback. |
-| **Ingest**   | Seeds’ band keys → `SELECT DISTINCT video_id WHERE band_key IN (...)` → eligible ready/non-Other pairs (same-bucket allowed)                                                                                                                                                                                                 |
+| **Ingest**   | Seeds’ band keys → `SELECT DISTINCT video_id WHERE band_key IN (...)` → eligible ready/non-Other pairs (same-bucket allowed)                                                                                                                                                                                                     |
 | **Backfill** | Co-banded pairs among current-version ready videos (still not nested all-pairs)                                                                                                                                                                                                                                                  |
 | **Then**     | Existing center/strip prefilter → align → SSIM                                                                                                                                                                                                                                                                                   |
 | **Not**      | External ANN / vector DB; collage-hash as the match decision                                                                                                                                                                                                                                                                     |

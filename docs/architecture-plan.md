@@ -62,15 +62,15 @@ Plan for implementing the Framekin video demo behavior: ingest MP4s, bucket them
 
 ### API contract
 
-| Method   | Path               | Purpose                                                                                                       |
-| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/upload`          | Multipart convenience (curl). Size-bounded. Dedup + Blob + Neon + start workflow → **202**.                   |
-| `POST`   | `/upload-token`    | Browser path: issue client upload token / allowed pathname.                                                   |
-| `POST`   | `/upload/complete` | After direct Blob upload: claim hash, Neon insert, start workflow → **202**.                                  |
-| `GET`    | `/videos`          | List uploaded videos (includes `processing` / `other` / `failed`).                                            |
+| Method   | Path               | Purpose                                                                                                                |
+| -------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/upload`          | Multipart convenience (curl). Size-bounded. Dedup + Blob + Neon + start workflow → **202**.                            |
+| `POST`   | `/upload-token`    | Browser path: issue client upload token / allowed pathname.                                                            |
+| `POST`   | `/upload/complete` | After direct Blob upload: claim hash, Neon insert, start workflow → **202**.                                           |
+| `GET`    | `/videos`          | List uploaded videos (includes `processing` / `other` / `failed`).                                                     |
 | `GET`    | `/match?video_id=` | Other uploaded videos that are the **same source** (including same-bucket), each with confidence. Visual content only. |
-| `DELETE` | `/videos/<id>`     | Remove Neon row + Blob object (+ cascade match edges).                                                        |
-| `GET`    | `/api/health`      | Cheap readiness (no FFmpeg / Blob / DB / workflow).                                                           |
+| `DELETE` | `/videos/<id>`     | Remove Neon row + Blob object (+ cascade match edges).                                                                 |
+| `GET`    | `/api/health`      | Cheap readiness (no FFmpeg / Blob / DB / workflow).                                                                    |
 
 #### Example: `GET /videos`
 
@@ -393,16 +393,16 @@ Two videos match when they contain the **exact same underlying content** and dif
 
 `GET /match?video_id=<id>` returns those other uploads (same source), each with a confidence score.
 
-| Transformation                                            | Expected                                            |
-| --------------------------------------------------------- | --------------------------------------------------- |
-| Reframe / crop (`9:16` ↔ `4:5` / `16:9`)                  | Match                                               |
-| Blur-pad to square (`9:16` ↔ `1:1`)                       | Match                                               |
-| Overlays / captions / light UI chrome                     | Still match if core content aligns                  |
-| Trimmed / different length, same footage                  | Match (content overlap, not equal duration)         |
-| Brightness / mild grade changes                           | Still match                                         |
-| Unrelated clip                                            | No match                                            |
-| Two different creatives both `9:16`                       | **No match** (visual gates / unrelated content)         |
-| Two visually identical files both `9:16` (e.g. re-encode) | **Match** if visual gates pass (same-bucket allowed)    |
+| Transformation                                            | Expected                                             |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| Reframe / crop (`9:16` ↔ `4:5` / `16:9`)                  | Match                                                |
+| Blur-pad to square (`9:16` ↔ `1:1`)                       | Match                                                |
+| Overlays / captions / light UI chrome                     | Still match if core content aligns                   |
+| Trimmed / different length, same footage                  | Match (content overlap, not equal duration)          |
+| Brightness / mild grade changes                           | Still match                                          |
+| Unrelated clip                                            | No match                                             |
+| Two different creatives both `9:16`                       | **No match** (visual gates / unrelated content)      |
+| Two visually identical files both `9:16` (e.g. re-encode) | **Match** if visual gates pass (same-bucket allowed) |
 
 **Same-bucket matches are in product scope.** Two same-bucket uploads that look identical should link via `/match` when they pass visual gates. Unrelated creatives in the same bucket still must not match.
 
@@ -426,7 +426,7 @@ Enforce at **candidate generation** (`isEligiblePair`) and when **serving** `/ma
 
 | Semantic                                                | v1 behavior                                                                            |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Brief: “other uploaded videos that are the same source” | Direct siblings with persisted edge + confidence (same-bucket allowed)         |
+| Brief: “other uploaded videos that are the same source” | Direct siblings with persisted edge + confidence (same-bucket allowed)                 |
 | Full creative group (A→B→C transitive)                  | Optional UI/README extension via connected-components query; not required for `/match` |
 
 If the UI wants “show whole group,” run connected components over `matched` edges separately; do not change `/match` to imply transitive closure unless product asks for it.
@@ -775,7 +775,7 @@ One-liner:
 | Match: distinct samples in overlap | ≥2–3                                                                     |
 | Blur-pad pairing                   | centerCrop / center region weighted; down-weight edges when `1:1` ↔ tall |
 | `/match` semantics                 | Direct pairwise siblings; not transitive group closure                   |
-| Match scope                        | Canonical buckets including same-bucket; never `Other`               |
+| Match scope                        | Canonical buckets including same-bucket; never `Other`                   |
 | Edge id ordering                   | always `min(id), max(id)` before upsert                                  |
 | Analyze errors                     | `TerminalMediaError` vs `InfraError`                                     |
 | Upload Blob path                   | `videos/tmp/{uuid}` → `videos/{hash}.mp4` after claim                    |

@@ -59,7 +59,8 @@ export function UploadDialog({
               Upload videos
             </h2>
             <p className="text-muted-foreground text-sm">
-              MP4 files only. We'll analyze and match the same creative, including same-ratio cuts.
+              MP4 files only. We'll analyze and match the same creative,
+              including same-ratio cuts.
             </p>
           </div>
           <UploadZone

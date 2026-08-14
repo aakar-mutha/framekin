@@ -48,8 +48,8 @@ Expected win: fewer `evaluatePair` calls (align / SSIM / R2 frame loads) as grou
 | Groups            | Ephemeral connected components over `matched` edges (`buildCreativeGroups`) — **no** `creative_groups` table |
 | Member confidence | Max matched-edge `confidence` to any other member                                                            |
 | Group confidence  | Min matched-edge `confidence` in the component                                                               |
-| Ingest candidates | Band co-occurrence, then ready/non-Other eligibility (`isEligiblePair`)          |
-| Pair eligibility  | Ready canonical buckets `{9:16, 1:1, 4:5, 16:9}` including same-bucket; never `Other` |
+| Ingest candidates | Band co-occurrence, then ready/non-Other eligibility (`isEligiblePair`)                                      |
+| Pair eligibility  | Ready canonical buckets `{9:16, 1:1, 4:5, 16:9}` including same-bucket; never `Other`                        |
 | Confidence        | After gates + SSIM: `confidence = visualScore` under current `fingerprint_version`                           |
 | `/match`          | Direct pairwise siblings only — not transitive                                                               |
 
